@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 using TrybeHotel.Dto;
 
+
 namespace TrybeHotel.Controllers
 {
     [ApiController]
@@ -27,8 +28,8 @@ namespace TrybeHotel.Controllers
         {
             try
             {
-                return StatusCode(201, _repository.Add(bookingInsert, (HttpContext.User.Identity as ClaimsIdentity)!
-                .Claims.First(claim => claim.Type == ClaimTypes.Email).Value));
+                var identity = HttpContext.User.Identity as ClaimsIdentity;
+                return Created("", _repository.Add(bookingInsert, identity!.Claims.First(claim => claim.Type == ClaimTypes.Email).Value));
             }
             catch (Exception)
             {
@@ -44,8 +45,8 @@ namespace TrybeHotel.Controllers
         {
             try
             {
-                return Ok(_repository.GetBooking(Bookingid, (HttpContext.User.Identity as ClaimsIdentity)!
-                .Claims.First(claim => claim.Type == ClaimTypes.Email).Value));
+                var identity = HttpContext.User.Identity as ClaimsIdentity;
+                return Ok(_repository.GetBooking(Bookingid, identity!.Claims.First(claim => claim.Type == ClaimTypes.Email).Value));
 
             }
             catch (Exception)

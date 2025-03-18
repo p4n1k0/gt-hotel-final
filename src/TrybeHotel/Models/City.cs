@@ -2,7 +2,6 @@ namespace TrybeHotel.Models;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
 
-// 1. Implemente as models da aplicação
 public class City
 {
     [Key]

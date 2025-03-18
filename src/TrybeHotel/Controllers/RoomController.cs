@@ -17,14 +17,12 @@ namespace TrybeHotel.Controllers
             _repository = repository;
         }
 
-        // 6. Desenvolva o endpoint GET /room/:hotelId
         [HttpGet("{HotelId}")]
         public IActionResult GetRoom(int HotelId)
         {
             return Ok(_repository.GetRooms(HotelId));
         }
 
-        // 7. Desenvolva o endpoint POST /room
         [HttpPost]
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Authorize(Policy = "Admin")]
@@ -33,7 +31,6 @@ namespace TrybeHotel.Controllers
             return Created("", _repository.AddRoom(room));
         }
 
-        // 8. Desenvolva o endpoint DELETE /room/:roomId
         [HttpDelete("{RoomId}")]
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Authorize(Policy = "Admin")]

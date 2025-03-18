@@ -11,7 +11,6 @@ namespace TrybeHotel.Repository
             _context = context;
         }
 
-        // 4. Refatore o endpoint GET /city
         public IEnumerable<CityDto> GetCities()
         {
             return _context.Cities.Select(city => new CityDto
@@ -22,12 +21,10 @@ namespace TrybeHotel.Repository
             }).ToList();
         }
 
-        // 2. Refatore o endpoint POST /city
         public CityDto AddCity(City city)
         {
             _context.Cities.Add(city);
             _context.SaveChanges();
-
             return new CityDto
             {
                 CityId = city.CityId,
@@ -36,21 +33,18 @@ namespace TrybeHotel.Repository
             };
         }
 
-        // 3. Desenvolva o endpoint PUT /city
         public CityDto UpdateCity(City city)
         {
-            _context.Cities.First(c => c.CityId == city.CityId).State = city.State;
-            _context.Cities.First(c => c.CityId == city.CityId).Name = city.Name;
+            var town = _context.Cities.First(c => c.CityId == city.CityId);
+            town.State = city.State;
+            town.Name = city.Name;
             _context.SaveChanges();
-
             return new CityDto
             {
-                CityId = _context.Cities.First(c => c.CityId == city.CityId).CityId,
-                Name = _context.Cities.First(c => c.CityId == city.CityId).Name,
-                State = _context.Cities.First(c => c.CityId == city.CityId).State,
+                CityId = town.CityId,
+                Name = town.Name,
+                State = town.State,
             };
-
         }
-
     }
 }

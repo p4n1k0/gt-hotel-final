@@ -7,11 +7,11 @@ namespace TrybeHotel.Test;
 
 public class ContextTest : DbContext, ITrybeHotelContext
 {
-    public virtual DbSet<City> Cities { get; set; }
-    public virtual DbSet<Hotel> Hotels { get; set; }
-    public virtual DbSet<Room> Rooms { get; set; }
-    public virtual DbSet<User> Users { get; set; }
-    public virtual DbSet<Booking> Bookings { get; set; }
+    public virtual DbSet<City> Cities { get; set; } = null!;
+    public virtual DbSet<Hotel> Hotels { get; set; } = null!;
+    public virtual DbSet<Room> Rooms { get; set; } = null!;
+    public virtual DbSet<User> Users { get; set; } = null!;
+    public virtual DbSet<Booking> Bookings { get; set; } = null!;
     public ContextTest(DbContextOptions<ContextTest> options) : base(options)
     { }
 

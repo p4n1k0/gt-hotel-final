@@ -9,16 +9,15 @@ namespace TrybeHotel.Services
         public GeoService(HttpClient client)
         {
             _client = client;
-            _client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+            _client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/status.php?format=json");
         }
 
-        // 11. Desenvolva o endpoint GET /geo/status
         public async Task<object> GetGeoStatus()
         {
-            return (await (await _client.GetAsync("status.php?format=json")).Content.ReadFromJsonAsync<object>())!;
+            var response = await _client.GetAsync(_client.BaseAddress);
+            return (await response.Content.ReadFromJsonAsync<object>())!;
         }
 
-        // 12. Desenvolva o endpoint GET /geo/address
         public async Task<GeoDtoResponse> GetGeoLocation(GeoDto geoDto)
         {
             var response = await (await _client.GetAsync($"search?street={geoDto.Address}&city={geoDto.City}&country=Brazil&state={geoDto.State}&format=json&limit=1")).Content.ReadFromJsonAsync<GeoDtoResponse[]>();
@@ -29,7 +28,6 @@ namespace TrybeHotel.Services
             };
         }
 
-        // 12. Desenvolva o endpoint GET /geo/address
         public async Task<List<GeoDtoHotelResponse>> GetHotelsByGeo(GeoDto geoDto, IHotelRepository repository)
         {
             var location = await GetGeoLocation(geoDto);

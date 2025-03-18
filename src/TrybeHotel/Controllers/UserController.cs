@@ -33,9 +33,9 @@ namespace TrybeHotel.Controllers
             {
                 return Created("", _repository.Add(user));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Conflict();
+                return Conflict(new { message = ex.Message });
             }
         }
     }

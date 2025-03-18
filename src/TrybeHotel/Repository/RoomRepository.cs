@@ -12,7 +12,6 @@ namespace TrybeHotel.Repository
             _context = context;
         }
 
-        // 6. Desenvolva o endpoint GET /room/:hotelId
         public IEnumerable<RoomDto> GetRooms(int HotelId)
         {
             return _context.Rooms.Where(room => room.HotelId == HotelId)
@@ -34,11 +33,11 @@ namespace TrybeHotel.Repository
             }).ToList();
         }
 
-        // 7. Desenvolva o endpoint POST /room
         public RoomDto AddRoom(Room room)
         {
             _context.Rooms.Add(room);
             _context.SaveChanges();
+            
             return _context.Rooms.Where(r => r.Name == room.Name)
             .Select(r => new RoomDto
             {
@@ -58,11 +57,9 @@ namespace TrybeHotel.Repository
             }).FirstOrDefault()!;
         }
 
-        // 8. Desenvolva o endpoint DELETE /room/:roomId
         public void DeleteRoom(int RoomId)
         {
-            _context.Rooms.Remove(_context.Rooms
-            .Where(room => room.RoomId == RoomId).FirstOrDefault()!);
+            _context.Rooms.Remove(_context.Rooms.Where(room => room.RoomId == RoomId).FirstOrDefault()!);
             _context.SaveChanges();
         }
     }

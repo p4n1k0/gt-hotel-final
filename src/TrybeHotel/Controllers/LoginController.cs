@@ -23,12 +23,11 @@ namespace TrybeHotel.Controllers
         {
             try
             {
-                var token = new TokenGenerator().Generate(_repository.Login(login));
-                return Ok(new { token });
+                return Ok(new { token = new TokenGenerator().Generate(_repository.Login(login)) });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = ex.Message });
             }
         }
     }

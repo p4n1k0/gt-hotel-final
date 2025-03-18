@@ -12,7 +12,6 @@ namespace TrybeHotel.Repository
             _context = context;
         }
 
-        // 4. Desenvolva o endpoint GET /hotel
         public IEnumerable<HotelDto> GetHotels()
         {
             return _context.Hotels.Select(hotel => new HotelDto
@@ -26,7 +25,6 @@ namespace TrybeHotel.Repository
             }).ToList();
         }
 
-        // 5. Desenvolva o endpoint POST /hotel
         public HotelDto AddHotel(Hotel hotel)
         {
             _context.Hotels.Add(hotel);

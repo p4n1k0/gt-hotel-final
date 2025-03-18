@@ -20,14 +20,12 @@ namespace TrybeHotel.Controllers
             _repository = repository;
         }
 
-        // 4. Desenvolva o endpoint GET /hotel
         [HttpGet]
         public IActionResult GetHotels()
         {
             return Ok(_repository.GetHotels());
         }
 
-        // 5. Desenvolva o endpoint POST /hotel
         [HttpPost]
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Authorize(Policy = "Admin")]
@@ -35,6 +33,5 @@ namespace TrybeHotel.Controllers
         {
             return Created("", _repository.AddHotel(hotel));
         }
-
     }
 }
