@@ -68,7 +68,6 @@ namespace TrybeHotel.Repository
         {
             return _context.Rooms.Include(room => room.Hotel).First(room => room.RoomId == RoomId);
         }
-
     }
 
 }

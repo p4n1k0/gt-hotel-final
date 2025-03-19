@@ -16,71 +16,9 @@ using System.Text;
 using System.Net;
 using RichardSzalay.MockHttp;
 
-public class TestDockerfile
-{
-    
-}
-
-/*
-docker build --tag trybehotel:teste1 ../TrybeHotel/
-
-docker images
-
-docker run --name trybehotel_teste1 -d trybehotel:teste1
-
-docker logs trybehotel_teste1
-
-docker rm -f trybehotel_teste1
-
-docker image rm --force trybehotel:teste1
-*/
-
-public class CityJson
-{
-    public int CityId { get; set; }
-    public string? Name { get; set; }
-    public string? State { get; set; }
-}
-
 public class LoginJson
 {
     public string? token { get; set; }
-}
-
-public class HotelPostJson
-{
-    public int HotelId { get; set; }
-    public string? Name { get; set; }
-    public string? Address { get; set; }
-    public int CityId { get; set; }
-    public string? CityName { get; set; }
-    public string? State { get; set; }
-}
-
-public class RoomJson
-{
-    public int RoomId { get; set; }
-    public string? Name { get; set; }
-    public int Capacity { get; set; }
-    public string? Image { get; set; }
-    public HotelPostJson? Hotel { get; set; }
-}
-
-public class UserPostJson
-{
-    public int UserId { get; set; }
-    public string? Name { get; set; }
-    public string? Email { get; set; }
-    public string? UserType { get; set; }
-}
-
-public class BookingPostJson
-{
-    public int BookingId { get; set; }
-    public DateTime CheckIn { get; set; }
-    public DateTime CheckOut { get; set; }
-    public int GuestQuant { get; set; }
-    public RoomJson? Room { get; set; }
 }
 
 public class GeoStatusResponse
@@ -92,6 +30,7 @@ public class GeoStatusResponse
 public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
 {
     public HttpClient _clientTest;
+    public string https = $"https://nominatim.openstreetmap.org/*";
 
     public IntegrationTest(WebApplicationFactory<Program> factory)
     {
@@ -151,29 +90,30 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    [Trait("Category", "Testandoo Dockerfile")]
-    public static void Testes()
+    [Trait("Category", "Testando Dockerfile")]
+    public static void TestDockerfile()
     {
-        ProcessStartInfo startInfo = new ProcessStartInfo
+        var environment = Environment.CurrentDirectory.ToString().Replace("bin/Debug/net6.0", "");
+        ProcessStartInfo startInfo = new()
         {
-            FileName = Environment.CurrentDirectory.ToString().Replace("bin/Debug/net6.0","") + "dockertest.sh",
-            WorkingDirectory = Environment.CurrentDirectory.ToString().Replace("bin/Debug/net6.0",""),
+            FileName = environment + "dockertest.sh",
+            WorkingDirectory = environment,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             CreateNoWindow = true
         };
-        Process proc = new Process
+        Process proc = new()
         {
             StartInfo = startInfo
         };
         proc.Start();
         proc.WaitForExit();
 
-        StreamReader sr = new StreamReader("../../../dockerlog.txt");
         string saidaConsole = "";
+        StreamReader sr = new("../../../dockerlog.txt");
         string line = sr.ReadLine();
         while (line != null)
-        {        
+        {
             line = sr.ReadLine();
             saidaConsole += line;
         }
@@ -197,12 +137,12 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     public async Task TestCityControllerGetResponse(string url)
     {
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        List<CityJson> jsonResponse = JsonConvert.DeserializeObject<List<CityJson>>(responseString);
-        Assert.Contains("Manaus", jsonResponse[0].Name);
-        Assert.Contains("Palmas", jsonResponse[1].Name);
-        Assert.Contains("AM", jsonResponse[0].State);
-        Assert.Contains("TO", jsonResponse[1].State);
+        List<CityDto> city = JsonConvert.DeserializeObject<List<CityDto>>(await response.Content.ReadAsStringAsync());
+
+        Assert.Contains("Manaus", city[0].Name);
+        Assert.Contains("Palmas", city[1].Name);
+        Assert.Contains("AM", city[0].State);
+        Assert.Contains("TO", city[1].State);
     }
 
     [Trait("Category", "Testando endpoint POST /city")]
@@ -228,11 +168,11 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Name = "Rio de Janeiro",
             State = "RJ"
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        CityJson jsonResponse = JsonConvert.DeserializeObject<CityJson>(responseString);
-        Assert.Equal(3, jsonResponse.CityId);
-        Assert.Equal("Rio de Janeiro", jsonResponse.Name);
-        Assert.Equal("RJ", jsonResponse.State);
+        CityDto city = JsonConvert.DeserializeObject<CityDto>(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(3, city.CityId);
+        Assert.Equal("Rio de Janeiro", city.Name);
+        Assert.Equal("RJ", city.State);
     }
 
     [Trait("Category", "Testando endpoint PUT /city")]
@@ -246,6 +186,7 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Name = "Salvador",
             State = "BA"
         }), Encoding.UTF8, "application/json"));
+        
         Assert.Equal(HttpStatusCode.OK, response?.StatusCode);
     }
 
@@ -260,11 +201,11 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Name = "Rio de Janeiro",
             State = "RJ"
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        CityJson jsonResponse = JsonConvert.DeserializeObject<CityJson>(responseString);
-        Assert.Equal(1, jsonResponse.CityId);
-        Assert.Equal("Rio de Janeiro", jsonResponse.Name);
-        Assert.Equal("RJ", jsonResponse.State);
+        CityDto city = JsonConvert.DeserializeObject<CityDto>(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(1, city.CityId);
+        Assert.Equal("Rio de Janeiro", city.Name);
+        Assert.Equal("RJ", city.State);
     }
 
     [Trait("Category", "Testando endpoint GET /hotel")]
@@ -282,21 +223,20 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     public async Task TestHotelControllerResponse(string url)
     {
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        List<HotelPostJson> jsonResponseNotOrder = JsonConvert.DeserializeObject<List<HotelPostJson>>(responseString);
-        List<HotelPostJson> jsonResponse = jsonResponseNotOrder.OrderBy(item => item.HotelId).ToList();
-        Assert.Contains("Trybe Hotel Manaus", jsonResponse[0].Name);
-        Assert.Contains("Trybe Hotel Palmas", jsonResponse[1].Name);
-        Assert.Contains("Trybe Hotel Ponta Negra", jsonResponse[2].Name);
-        Assert.Contains("Address 1", jsonResponse[0].Address);
-        Assert.Contains("Address 2", jsonResponse[1].Address);
-        Assert.Contains("Address 3", jsonResponse[2].Address);
-        Assert.Equal(1, jsonResponse[0].CityId);
-        Assert.Equal(2, jsonResponse[1].CityId);
-        Assert.Equal(1, jsonResponse[2].CityId);
-        Assert.Contains("AM", jsonResponse[0].State);
-        Assert.Contains("TO", jsonResponse[1].State);
-        Assert.Contains("AM", jsonResponse[2].State);
+        List<HotelDto> hotel = JsonConvert.DeserializeObject<List<HotelDto>>(await response.Content.ReadAsStringAsync()).OrderBy(item => item.HotelId).ToList();
+
+        Assert.Contains("Trybe Hotel Manaus", hotel[0].Name);
+        Assert.Contains("Trybe Hotel Palmas", hotel[1].Name);
+        Assert.Contains("Trybe Hotel Ponta Negra", hotel[2].Name);
+        Assert.Contains("Address 1", hotel[0].Address);
+        Assert.Contains("Address 2", hotel[1].Address);
+        Assert.Contains("Address 3", hotel[2].Address);
+        Assert.Equal(1, hotel[0].CityId);
+        Assert.Equal(2, hotel[1].CityId);
+        Assert.Equal(1, hotel[2].CityId);
+        Assert.Contains("AM", hotel[0].State);
+        Assert.Contains("TO", hotel[1].State);
+        Assert.Contains("AM", hotel[2].State);
     }
 
     [Trait("Category", "Testando endpoint POST /hotel")]
@@ -309,10 +249,8 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "ana@trybehotel.com",
             Password = "Senha1"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await login.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
-
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", JsonConvert.DeserializeObject<LoginJson>(await login.Content.ReadAsStringAsync()).token);
 
         var response = await _clientTest.PostAsync(url, new StringContent(JsonConvert.SerializeObject(new
         {
@@ -320,18 +258,18 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Address = "Address 4",
             Cityid = 2
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        HotelPostJson jsonResponse = JsonConvert.DeserializeObject<HotelPostJson>(responseString);
+        HotelDto hotel = JsonConvert.DeserializeObject<HotelDto>(await response.Content.ReadAsStringAsync());
+
         Assert.Equal(HttpStatusCode.Created, response?.StatusCode);
-        Assert.Equal(4, jsonResponse.HotelId);
-        Assert.Equal("New Trybe Hotel Palmas", jsonResponse.Name);
-        Assert.Equal("Address 4", jsonResponse.Address);
-        Assert.Equal(2, jsonResponse.CityId);
-        Assert.Equal("Palmas", jsonResponse.CityName);
-        Assert.Equal("TO", jsonResponse.State);
+        Assert.Equal(4, hotel.HotelId);
+        Assert.Equal("New Trybe Hotel Palmas", hotel.Name);
+        Assert.Equal("Address 4", hotel.Address);
+        Assert.Equal(2, hotel.CityId);
+        Assert.Equal("Palmas", hotel.CityName);
+        Assert.Equal("TO", hotel.State);
     }
 
-    [Trait("Category", "Testando endpoint /POST hotel")]
+    [Trait("Category", "Testando endpoint POST /hotel")]
     [Theory(DisplayName = "Será validado que o status será não autorizado caso o acesso não exista")]
     [InlineData("/hotel")]
     public async Task TestHotelControllerPostResponseUnathorized(string url)
@@ -342,6 +280,7 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Address = "Address 4",
             Cityid = 2
         }), Encoding.UTF8, "application/json"));
+
         Assert.Equal(HttpStatusCode.Unauthorized, response?.StatusCode);
     }
 
@@ -360,23 +299,22 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     public async Task TestRoomControllerResponse(string url)
     {
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        List<RoomJson> jsonResponseNotOrder = JsonConvert.DeserializeObject<List<RoomJson>>(responseString);
-        List<RoomJson> jsonResponse = jsonResponseNotOrder.OrderBy(item => item.RoomId).ToList();
-        Assert.Equal(1, jsonResponse[0].RoomId);
-        Assert.Contains("Room 1", jsonResponse[0].Name);
-        Assert.Equal(2, jsonResponse[0].Capacity);
-        Assert.Contains("Image 1", jsonResponse[0].Image);
-        Assert.Contains("Trybe Hotel Manaus", jsonResponse[0].Hotel.Name);
-        Assert.Contains("Manaus", jsonResponse[0].Hotel.CityName);
-        Assert.Contains("AM", jsonResponse[0].Hotel.State);
-        Assert.Equal(2, jsonResponse[1].RoomId);
-        Assert.Contains("Room 2", jsonResponse[1].Name);
-        Assert.Equal(3, jsonResponse[1].Capacity);
-        Assert.Contains("Image 2", jsonResponse[1].Image);
-        Assert.Contains("Trybe Hotel Manaus", jsonResponse[1].Hotel.Name);
-        Assert.Contains("Manaus", jsonResponse[1].Hotel.CityName);
-        Assert.Contains("AM", jsonResponse[1].Hotel.State);
+        List<RoomDto> room = JsonConvert.DeserializeObject<List<RoomDto>>(await response.Content.ReadAsStringAsync()).OrderBy(item => item.RoomId).ToList();
+
+        Assert.Equal(1, room[0].RoomId);
+        Assert.Contains("Room 1", room[0].Name);
+        Assert.Equal(2, room[0].Capacity);
+        Assert.Contains("Image 1", room[0].Image);
+        Assert.Contains("Trybe Hotel Manaus", room[0].Hotel.Name);
+        Assert.Contains("Manaus", room[0].Hotel.CityName);
+        Assert.Contains("AM", room[0].Hotel.State);
+        Assert.Equal(2, room[1].RoomId);
+        Assert.Contains("Room 2", room[1].Name);
+        Assert.Equal(3, room[1].Capacity);
+        Assert.Contains("Image 2", room[1].Image);
+        Assert.Contains("Trybe Hotel Manaus", room[1].Hotel.Name);
+        Assert.Contains("Manaus", room[1].Hotel.CityName);
+        Assert.Contains("AM", room[1].Hotel.State);
     }
 
     [Trait("Category", "Testando endpoint POST /room")]
@@ -389,8 +327,7 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "ana@trybehotel.com",
             Password = "Senha1"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
         _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
 
@@ -401,16 +338,16 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Image = "Image suite",
             HotelId = 3
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        RoomJson jsonResponse = JsonConvert.DeserializeObject<RoomJson>(responseString);
+        RoomDto room = JsonConvert.DeserializeObject<RoomDto>(await response.Content.ReadAsStringAsync());
+
         Assert.Equal(HttpStatusCode.Created, response?.StatusCode);
-        Assert.Equal(10, jsonResponse.RoomId);
-        Assert.Contains("Suite básica", jsonResponse.Name);
-        Assert.Equal(8, jsonResponse.Capacity);
-        Assert.Contains("Image suite", jsonResponse.Image);
-        Assert.Contains("Trybe Hotel Ponta Negra", jsonResponse.Hotel.Name);
-        Assert.Contains("Manaus", jsonResponse.Hotel.CityName);
-        Assert.Contains("AM", jsonResponse.Hotel.State);
+        Assert.Equal(10, room.RoomId);
+        Assert.Contains("Suite básica", room.Name);
+        Assert.Equal(8, room.Capacity);
+        Assert.Contains("Image suite", room.Image);
+        Assert.Contains("Trybe Hotel Ponta Negra", room.Hotel.Name);
+        Assert.Contains("Manaus", room.Hotel.CityName);
+        Assert.Contains("AM", room.Hotel.State);
     }
 
     [Trait("Category", "Testando endpoint POST /room")]
@@ -423,10 +360,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "beatriz@trybehotel.com",
             Password = "Senha2"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.PostAsync(url, new StringContent(JsonConvert.SerializeObject(new
         {
@@ -463,10 +399,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "ana@trybehotel.com",
             Password = "Senha1"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.DeleteAsync(url);
         Assert.Equal(HttpStatusCode.NoContent, response?.StatusCode);
@@ -482,10 +417,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "beatriz@trybehotel.com",
             Password = "Senha2"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.DeleteAsync(url);
         Assert.Equal(HttpStatusCode.Forbidden, response?.StatusCode);
@@ -525,12 +459,11 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "mariab@trybehotel.com",
             Password = "123456"
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        UserPostJson jsonResponse = JsonConvert.DeserializeObject<UserPostJson>(responseString);
-        Assert.Equal(4, jsonResponse.UserId);
-        Assert.Equal("Maria", jsonResponse.Name);
-        Assert.Equal("mariab@trybehotel.com", jsonResponse.Email);
-        Assert.Equal("client", jsonResponse.UserType);
+        UserDto user = JsonConvert.DeserializeObject<UserDto>(await response.Content.ReadAsStringAsync());
+        Assert.Equal(4, user.UserId);
+        Assert.Equal("Maria", user.Name);
+        Assert.Equal("mariab@trybehotel.com", user.Email);
+        Assert.Equal("client", user.UserType);
     }
 
     [Trait("Category", "Testando endpoint POST /user")]
@@ -543,11 +476,10 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Name = "Ana",
             Email = "ana@trybehotel.com",
             Password = "123456"
-        }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
+        }), Encoding.UTF8, "application/json"));        
         Assert.Equal(HttpStatusCode.Conflict, response?.StatusCode);
-        GeoStatusResponse jsonResponse = JsonConvert.DeserializeObject<GeoStatusResponse>(responseString);
-        Assert.Equal("User email already exists", jsonResponse.Message);
+        GeoStatusResponse status = JsonConvert.DeserializeObject<GeoStatusResponse>(await response.Content.ReadAsStringAsync());
+        Assert.Equal("User email already exists", status.Message);
     }
 
     [Trait("Category", "Testando endpoint GET /user")]
@@ -560,23 +492,21 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "ana@trybehotel.com",
             Password = "Senha1"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        List<UserPostJson> jsonResponse = JsonConvert.DeserializeObject<List<UserPostJson>>(responseString);
-        jsonResponse = jsonResponse.OrderBy(u => u.UserId).ToList();
+        List<UserDto> user = JsonConvert.DeserializeObject<List<UserDto>>(await response.Content.ReadAsStringAsync());
+        user = user.OrderBy(u => u.UserId).ToList();
 
         Assert.Equal(HttpStatusCode.OK, response?.StatusCode);
-        Assert.Contains("ana@trybehotel.com", jsonResponse[0].Email);
-        Assert.Contains("beatriz@trybehotel.com", jsonResponse[1].Email);
-        Assert.Contains("laura@trybehotel.com", jsonResponse[2].Email);
-        Assert.Contains("admin", jsonResponse[0].UserType);
-        Assert.Contains("client", jsonResponse[1].UserType);
-        Assert.Contains("client", jsonResponse[2].UserType);
+        Assert.Contains("ana@trybehotel.com", user[0].Email);
+        Assert.Contains("beatriz@trybehotel.com", user[1].Email);
+        Assert.Contains("laura@trybehotel.com", user[2].Email);
+        Assert.Contains("admin", user[0].UserType);
+        Assert.Contains("client", user[1].UserType);
+        Assert.Contains("client", user[2].UserType);
     }
 
     [Trait("Category", "Testando endpoint GET /user")]
@@ -589,10 +519,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "beatriz@trybehotel.com",
             Password = "Senha2"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.GetAsync(url);
         Assert.Equal(HttpStatusCode.Forbidden, response?.StatusCode);
@@ -608,11 +537,10 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "ana@trybehotel.com",
             Password = "Senha1"
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        LoginJson jsonResponse = JsonConvert.DeserializeObject<LoginJson>(responseString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, response?.StatusCode);
-        Assert.NotEmpty(jsonResponse.token);
+        Assert.NotEmpty(login.token);
     }
 
     [Trait("Category", "Testando endpoint POST /login")]
@@ -624,12 +552,10 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
         {
             Email = "ana@trybehotel.com",
             Password = "Senha16"
-        }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        GeoStatusResponse jsonResponse = JsonConvert.DeserializeObject<GeoStatusResponse>(responseString);
-
+        }), Encoding.UTF8, "application/json"));        
+        GeoStatusResponse login = JsonConvert.DeserializeObject<GeoStatusResponse>(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, response?.StatusCode);
-        Assert.Equal("Incorrect e-mail or password", jsonResponse.Message);
+        Assert.Equal("Incorrect e-mail or password", login.Message);
     }
 
     [Trait("Category", "Testando endpoint POST /booking")]
@@ -642,10 +568,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             Email = "beatriz@trybehotel.com",
             Password = "Senha2"
         }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
 
         var response = await _clientTest.PostAsync(url, new StringContent(JsonConvert.SerializeObject(new
         {
@@ -654,16 +579,15 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             GuestQuant = 1,
             RoomId = 1
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        BookingPostJson jsonResponse = JsonConvert.DeserializeObject<BookingPostJson>(responseString);
+        BookingResponse booking = JsonConvert.DeserializeObject<BookingResponse>(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Created, response?.StatusCode);
-        Assert.Equal(3, jsonResponse.BookingId);
-        Assert.Equal(1, jsonResponse.GuestQuant);
-        Assert.Equal(1, jsonResponse.Room.RoomId);
-        Assert.Equal("Room 1", jsonResponse.Room.Name);
-        Assert.Equal(1, jsonResponse.Room.Hotel.HotelId);
-        Assert.Equal("Trybe Hotel Manaus", jsonResponse.Room.Hotel.Name);
-        Assert.Equal("AM", jsonResponse.Room.Hotel.State);
+        Assert.Equal(3, booking.BookingId);
+        Assert.Equal(1, booking.GuestQuant);
+        Assert.Equal(1, booking.Room.RoomId);
+        Assert.Equal("Room 1", booking.Room.Name);
+        Assert.Equal(1, booking.Room.Hotel.HotelId);
+        Assert.Equal("Trybe Hotel Manaus", booking.Room.Hotel.Name);
+        Assert.Equal("AM", booking.Room.Hotel.State);
     }
 
     [Trait("Category", "Testando endpoint POST /booking")]
@@ -678,8 +602,7 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
             GuestQuant = 1,
             RoomId = 1
         }), Encoding.UTF8, "application/json"));
-        var responseString = await response.Content.ReadAsStringAsync();
-        BookingPostJson jsonResponse = JsonConvert.DeserializeObject<BookingPostJson>(responseString);
+        BookingResponse booking = JsonConvert.DeserializeObject<BookingResponse>(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, response?.StatusCode);
     }
 
@@ -692,22 +615,20 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
         {
             Email = "beatriz@trybehotel.com",
             Password = "Senha2"
-        }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        }), Encoding.UTF8, "application/json"));        
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        BookingPostJson jsonResponse = JsonConvert.DeserializeObject<BookingPostJson>(responseString);
+        BookingResponse booking = JsonConvert.DeserializeObject<BookingResponse>(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, response?.StatusCode);
-        Assert.Equal(1, jsonResponse.BookingId);
-        Assert.Equal(1, jsonResponse.GuestQuant);
-        Assert.Equal(1, jsonResponse.Room.RoomId);
-        Assert.Equal("Room 1", jsonResponse.Room.Name);
-        Assert.Equal(1, jsonResponse.Room.Hotel.HotelId);
-        Assert.Equal("Trybe Hotel Manaus", jsonResponse.Room.Hotel.Name);
-        Assert.Equal("AM", jsonResponse.Room.Hotel.State);
+        Assert.Equal(1, booking.BookingId);
+        Assert.Equal(1, booking.GuestQuant);
+        Assert.Equal(1, booking.Room.RoomId);
+        Assert.Equal("Room 1", booking.Room.Name);
+        Assert.Equal(1, booking.Room.Hotel.HotelId);
+        Assert.Equal("Trybe Hotel Manaus", booking.Room.Hotel.Name);
+        Assert.Equal("AM", booking.Room.Hotel.State);
     }
 
     [Trait("Category", "Testando endpoint GET /booking")]
@@ -719,14 +640,12 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
         {
             Email = "laura@trybehotel.com",
             Password = "Senha3"
-        }), Encoding.UTF8, "application/json"));
-        var responseLoginString = await responseLogin.Content.ReadAsStringAsync();
-        LoginJson jsonLogin = JsonConvert.DeserializeObject<LoginJson>(responseLoginString);
+        }), Encoding.UTF8, "application/json"));        
+        LoginJson login = JsonConvert.DeserializeObject<LoginJson>(await responseLogin.Content.ReadAsStringAsync());
 
-        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jsonLogin.token);
+        _clientTest.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", login.token);
         var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        BookingPostJson jsonResponse = JsonConvert.DeserializeObject<BookingPostJson>(responseString);
+        BookingResponse booking = JsonConvert.DeserializeObject<BookingResponse>(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, response?.StatusCode);
     }
 
@@ -736,10 +655,10 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     public async Task TestGeoControllerGetResponse(string url)
     {
         var client = new MockHttpMessageHandler();
-        client.When($"https://nominatim.openstreetmap.org/*").Respond("application/json", "{\"status\" : \"0\", \"message\":\"OK\"}");
-        var result = await new GeoService(new HttpClient(client)).GetGeoStatus();
-        GeoStatusResponse jsonResponse = JsonConvert.DeserializeObject<GeoStatusResponse>(result.ToString());
-        Assert.Equal("OK", jsonResponse.Message);
+        client.When(https).Respond("application/json", "{\"status\" : \"0\", \"message\":\"OK\"}");
+        var response = await new GeoService(new HttpClient(client)).GetGeoStatus();
+        GeoStatusResponse status = JsonConvert.DeserializeObject<GeoStatusResponse>(response.ToString());
+        Assert.Equal("OK", status.Message);
     }
 
     [Trait("Category", "Testando endpoint GET /geo/address")]
@@ -748,36 +667,30 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     public async Task TestGeoLocation(string url)
     {
         var contextOptions = new DbContextOptionsBuilder<ContextTest>()
-            .UseInMemoryDatabase("TrybeHotelContextGeo")
+            .UseInMemoryDatabase(url)
             .Options;
         ContextTest appContext = new(contextOptions);
         appContext.Database.EnsureCreated();
         appContext.Database.EnsureDeleted();
         appContext.Database.EnsureCreated();
         appContext.Cities.Add(new City { CityId = 1, Name = "Manaus", State = "AM" });
-        appContext.SaveChanges();
         appContext.Hotels.Add(new Hotel { HotelId = 1, Name = "Trybe Hotel Manaus", Address = "Address 1", CityId = 1 });
-        appContext.SaveChanges();
         appContext.Rooms.Add(new Room { RoomId = 1, Name = "Room 1", Capacity = 2, Image = "Image 1", HotelId = 1 });
         appContext.SaveChanges();
-        var mockRepository = new HotelRepository(appContext);
 
-        var json = "[{\"lat\" : \"-3\", \"lon\":\"-60\"}]";
-        var jsonb = "[{\"lat\" : \"-3\", \"lon\":\"-40\"}]";
-        var mockClient = new MockHttpMessageHandler();
-        mockClient.When($"https://nominatim.openstreetmap.org/*").WithQueryString("street", "Address 1").Respond("application/json", json);
-        mockClient.When($"https://nominatim.openstreetmap.org/*").WithQueryString("street", "endereco").Respond("application/json", jsonb);
+        var client = new MockHttpMessageHandler();
+        client.When(https).WithQueryString("street", "Address 1").Respond("application/json", "[{\"lat\" : \"-3\", \"lon\":\"-60\"}]");
+        client.When(https).WithQueryString("street", "endereco").Respond("application/json", "[{\"lat\" : \"-3\", \"lon\":\"-40\"}]");
 
-        var geoService = new GeoService(new HttpClient(mockClient));
-        List<GeoDtoHotelResponse> result = await geoService.GetHotelsByGeo(new GeoDto
+        List<GeoDtoHotelResponse> response = await new GeoService(new HttpClient(client)).GetHotelsByGeo(new GeoDto
         {
             Address = "endereco",
             City = "Manaus",
             State = "AM"
-        }, mockRepository);
-        Assert.Contains("Manaus", result[0].CityName);
-        Assert.Equal(1, result[0].HotelId);
-        Assert.Equal(2221, result[0].Distance);
+        }, new HotelRepository(appContext));
+        Assert.Contains("Manaus", response[0].CityName);
+        Assert.Equal(1, response[0].HotelId);
+        Assert.Equal(2221, response[0].Distance);
     }
 
     [Trait("Category", "Testando endpoint GET /status")]
@@ -785,12 +698,9 @@ public class IntegrationTest : IClassFixture<WebApplicationFactory<Program>>
     [InlineData("/")]
     public async Task TestStatusController(string url)
     {
-        var response = await _clientTest.GetAsync(url);
-        var responseString = await response.Content.ReadAsStringAsync();
-        GeoStatusResponse jsonResponse = JsonConvert.DeserializeObject<GeoStatusResponse>(responseString);
+        var response = await _clientTest.GetAsync(url);        
+        GeoStatusResponse status = JsonConvert.DeserializeObject<GeoStatusResponse>(await response.Content.ReadAsStringAsync());
         response.EnsureSuccessStatusCode();
-        Assert.Contains("online", jsonResponse.Message);
+        Assert.Contains("online", status.Message);
     }
-
-    
 }

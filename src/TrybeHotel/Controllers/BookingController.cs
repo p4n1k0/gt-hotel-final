@@ -47,7 +47,6 @@ namespace TrybeHotel.Controllers
             {
                 var identity = HttpContext.User.Identity as ClaimsIdentity;
                 return Ok(_repository.GetBooking(Bookingid, identity!.Claims.First(claim => claim.Type == ClaimTypes.Email).Value));
-
             }
             catch (Exception)
             {

@@ -14,7 +14,6 @@ namespace TrybeHotel.Controllers
         private readonly IHotelRepository _repository;
         private readonly IGeoService _geoService;
 
-
         public GeoController(IHotelRepository repository, IGeoService geoService)
         {
             _repository = repository;
